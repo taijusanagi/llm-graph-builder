@@ -206,6 +206,36 @@ gcloud run deploy dev-backend \
 
 ---
 
+## Codex app-server backend (local, this fork)
+
+Models whose name starts with `codex_` run through the local Codex CLI and its
+ChatGPT subscription login (`codex app-server`), following this workspace's
+Docs2KG and Concordia forks. No OpenAI API key is used: API-key accounts and
+exhausted subscription allowance are refused, with no fallback or retry. Each
+request is a fresh ephemeral Codex thread with tools disabled, launched from a
+temporary directory.
+
+1. Install the Codex CLI, run `codex login` and choose ChatGPT, then check `codex login status`.
+2. Run the backend on the host (not in Docker, which has no Codex login), e.g.
+   `cd backend && uvicorn score:app --reload`.
+3. In `backend/.env`:
+   ```env
+   LLM_MODEL_CONFIG_CODEX_GPT_6_LUNA="gpt-6-luna"
+   # Optional: CODEX_PATH="codex", CODEX_TIMEOUT="300", CODEX_MAX_CONCURRENCY="4"
+   ```
+   Chat uses the model selected in the UI. Graph cleanup and Diffbot-mode chat
+   default to `openai_gpt_6_luna`; set `GRAPH_CLEANUP_MODEL` /
+   `DEFAULT_DIFFBOT_CHAT_MODEL` to `codex_gpt_6_luna` to use Codex there.
+   Community summaries default to `COMMUNITY_CREATION_DEFAULT_MODEL` in
+   `backend/src/communities.py` (no env override).
+4. In `frontend/.env`, add `codex_gpt_6_luna` to `VITE_LLM_MODELS`.
+
+Structured output (graph extraction, schema extraction) is prompt-based: the
+JSON schema is appended to the prompt and the reply is parsed locally. A reply
+that cannot be parsed fails the request instead of silently dropping the chunk.
+Token usage is reported as 0, since the app-server exposes no usage counts.
+Tests (simulated app-server, no live calls): `cd backend && python -m unittest tests.test_codex`.
+
 ## For local llms (Ollama)
 1. Pull the docker image of ollama
    ```bash

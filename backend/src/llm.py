@@ -19,6 +19,7 @@ from src.shared.llm_graph_builder_exception import LLMGraphBuilderException
 import re
 from langchain_core.callbacks.manager import CallbackManager
 from src.shared.common_fn import UniversalTokenUsageHandler,get_value_from_env
+from src.codex import ChatCodex
 
 def get_llm(model: str):
     """Retrieve the specified language model based on the model name."""
@@ -35,7 +36,18 @@ def get_llm(model: str):
     callback_handler = UniversalTokenUsageHandler()
     callback_manager = CallbackManager([callback_handler])
     try:
-        if "GEMINI" in model:
+        if model.startswith("CODEX"):
+            # Local Codex CLI with ChatGPT login; no API key is used.
+            model_name = env_value.strip()
+            llm = ChatCodex(
+                model=model_name,
+                codex_path=get_value_from_env("CODEX_PATH", "codex"),
+                timeout=float(get_value_from_env("CODEX_TIMEOUT", "300")),
+                max_concurrency=int(get_value_from_env("CODEX_MAX_CONCURRENCY", "4")),
+                callbacks=callback_manager,
+            )
+
+        elif "GEMINI" in model:
             model_name = env_value
             credentials, project_id = google.auth.default()
             llm = ChatGoogleGenerativeAI(
